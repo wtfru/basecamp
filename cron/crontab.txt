@@ -1,0 +1,8 @@
+# BaseCamp 크롤링 스케줄
+# 매주 월요일 오전 4시 (KST) 실행
+# 서버 시간이 UTC인 경우: 월요일 19:00 UTC (전날 일요일)
+
+0 19 * * 0 cd /app && python scripts/scheduled_crawl.py >> /app/data/crawl_log/cron.log 2>&1
+
+# sitemap 재생성: 매주 화요일 오전 5시
+0 20 * * 1 cd /app && python scripts/generate_sitemap.py >> /app/data/crawl_log/cron.log 2>&1

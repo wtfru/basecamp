@@ -1,0 +1,16 @@
+{
+    "name": "BaseCamp — KBO 스포츠 펍 지도",
+    "short_name": "BaseCamp",
+    "description": "오늘 야구 어디서 볼까?",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#0F1923",
+    "theme_color": "#0F1923",
+    "icons": [
+        {
+            "src": "/static/favicon.ico",
+            "sizes": "32x32",
+            "type": "image/x-icon"
+        }
+    ]
+}

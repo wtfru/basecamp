@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BaseCamp — KBO 스포츠 펍 지도</title>
+    <meta name="description" content="오늘 야구 어디서 볼까? 전국 KBO 스포츠 펍을 지도에서 찾아보세요.">
+    <meta name="keywords" content="KBO, 스포츠펍, 야구, 펍, 지도, BaseCamp">
+    <meta name="author" content="BaseCamp">
+    <meta name="theme-color" content="#0F1923">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="BaseCamp — KBO 스포츠 펍 지도">
+    <meta property="og:description" content="오늘 야구 어디서 볼까? 전국 KBO 스포츠 펍을 지도에서 찾아보세요.">
+    <meta property="og:url" content="https://basecamp.kr">
+    <meta property="og:image" content="https://basecamp.kr/static/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="BaseCamp — KBO 스포츠 펍 지도">
+    <meta name="twitter:description" content="오늘 야구 어디서 볼까? 전국 KBO 스포츠 펍을 지도에서 찾아보세요.">
+    <meta name="twitter:image" content="https://basecamp.kr/static/og-image.png">
+    <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+    <!-- GA4: Replace G-XXXXXXXXXX with your Measurement ID -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-XXXXXXXXXX');</script>
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header id="app-header">
+        <div class="header-left">
+            <h1 class="logo">BaseCamp</h1>
+            <span class="logo-subtitle">KBO 펍 지도</span>
+        </div>
+        <div class="header-right">
+            <button id="search-toggle" aria-label="검색 열기/닫기">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </button>
+            <button id="filter-toggle" aria-label="필터 열기/닫기">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <div id="search-panel" class="search-panel hidden">
+        <div class="search-input-wrap">
+            <input type="text" id="search-input" placeholder="펍 이름 또는 지역 검색" autocomplete="off">
+            <button id="search-clear" aria-label="검색어 지우기">&times;</button>
+        </div>
+        <ul id="search-results" class="search-results"></ul>
+    </div>
+
+    <div id="filter-panel" class="filter-panel hidden">
+        <div class="filter-row">
+            <select id="fandom-filter">
+                <option value="">전체 팀</option>
+            </select>
+            <select id="audio-filter">
+                <option value="">중계 소리</option>
+                <option value="ON">ON (소리 나옴)</option>
+                <option value="OFF">OFF (음악만)</option>
+                <option value="UNKNOWN">미확인</option>
+            </select>
+            <button id="filter-reset">초기화</button>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <button id="locate-btn" class="floating-btn" aria-label="내 위치">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <line x1="12" y1="2" x2="12" y2="6"></line>
+            <line x1="12" y1="18" x2="12" y2="22"></line>
+            <line x1="2" y1="12" x2="6" y2="12"></line>
+            <line x1="18" y1="12" x2="22" y2="12"></line>
+        </svg>
+    </button>
+
+    <button id="list-toggle" class="floating-btn floating-btn-list" aria-label="목록 보기">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+    </button>
+
+    <div id="list-view" class="list-view hidden">
+        <div class="list-header">
+            <h2>펍 목록</h2>
+            <span id="list-count" class="list-count"></span>
+            <button id="list-close" aria-label="목록 닫기">&times;</button>
+        </div>
+        <ul id="pub-list" class="pub-list"></ul>
+    </div>
+
+    <div id="pub-detail" class="bottom-sheet hidden">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+            <div class="sheet-header">
+                <h2 id="detail-name"></h2>
+                <span id="detail-fandom-badge" class="fandom-badge"></span>
+            </div>
+            <div class="sheet-specs">
+                <div class="spec-item">
+                    <span class="spec-label">스크린</span>
+                    <span id="detail-screen" class="spec-value"></span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">중계 소리</span>
+                    <span id="detail-audio" class="spec-value"></span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">예약</span>
+                    <span id="detail-reservation" class="spec-value"></span>
+                </div>
+            </div>
+            <p id="detail-summary" class="ai-summary"></p>
+            <div id="detail-sources" class="source-tags"></div>
+            <div class="sheet-actions">
+                <button id="share-btn" class="action-btn">공유</button>
+                <button id="report-btn" class="action-btn action-btn-secondary">제보</button>
+                <button id="claim-btn" class="action-btn action-btn-claim">사장님이신가요?</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="report-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3>정보 제보</h3>
+            <textarea id="report-text" placeholder="수정이 필요한 내용을 알려주세요." rows="4"></textarea>
+            <div class="modal-actions">
+                <button id="report-cancel" class="action-btn action-btn-secondary">취소</button>
+                <button id="report-submit" class="action-btn">제출</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="claim-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3>매장 주인 인증 신청</h3>
+            <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:12px;">매장 정보를 직접 관리하고, 프로모션을 진행할 수 있습니다.</p>
+            <input type="text" id="claim-name" placeholder="대표자명" style="width:100%;padding:10px 12px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;font-size:0.938rem;margin-bottom:8px;outline:none;">
+            <input type="tel" id="claim-phone" placeholder="연락처 (010-xxxx-xxxx)" style="width:100%;padding:10px 12px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;font-size:0.938rem;margin-bottom:8px;outline:none;">
+            <input type="email" id="claim-email" placeholder="이메일 (선택)" style="width:100%;padding:10px 12px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;font-size:0.938rem;margin-bottom:8px;outline:none;">
+            <textarea id="claim-message" placeholder="추가 메시지 (선택)" rows="2" style="width:100%;padding:10px 12px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;font-size:0.938rem;resize:vertical;outline:none;margin-bottom:12px;"></textarea>
+            <div class="modal-actions">
+                <button id="claim-cancel" class="action-btn action-btn-secondary">취소</button>
+                <button id="claim-submit" class="action-btn">신청하기</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+    </div>
+
+    <div id="empty-state" class="empty-state hidden">
+        <span class="empty-icon">&#9918;</span>
+        <p class="empty-text">조건에 맞는 펍이 없습니다</p>
+        <button id="empty-reset" class="action-btn">필터 초기화</button>
+    </div>
+
+    <nav class="footer-nav">
+        <div class="footer-links">
+            <a href="/legal/privacy">개인정보처리방침</a>
+            <a href="/legal/terms">이용약관</a>
+            <a href="/partnership">제휴 문의</a>
+        </div>
+        <p class="footer-disclaimer">이 서비스는 매장의 공식 정보가 아니며, AI가 분석한 추정 정보입니다.</p>
+    </nav>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/constants.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

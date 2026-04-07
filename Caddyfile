@@ -1,0 +1,19 @@
+basecamp.kr {
+    reverse_proxy app:8000
+
+    @static path /static/*
+    header @static Cache-Control "public, max-age=86400"
+
+    encode gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
+    log {
+        output file /var/log/caddy/access.log
+        format json
+    }
+}
